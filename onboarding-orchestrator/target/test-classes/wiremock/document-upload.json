@@ -1,0 +1,13 @@
+{
+  "mappings": [
+    {
+      "name": "document-upload-success",
+      "request": { "method": "POST", "urlPath": "/document/upload" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"documentRef\":\"doc-ref-test-001\"}"
+      }
+    }
+  ]
+}

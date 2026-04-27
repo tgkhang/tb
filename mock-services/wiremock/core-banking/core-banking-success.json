@@ -1,0 +1,21 @@
+{
+  "mappings": [
+    {
+      "name": "core-banking-create-account-success",
+      "request": {
+        "method": "POST",
+        "urlPath": "/accounts"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "accountNumber": "GB{{randomValue type='NUMERIC' length=18}}",
+          "sortCode": "20-00-00"
+        },
+        "fixedDelayMilliseconds": 2500,
+        "transformers": ["response-template"]
+      }
+    }
+  ]
+}

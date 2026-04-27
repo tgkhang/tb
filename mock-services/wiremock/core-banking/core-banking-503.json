@@ -1,0 +1,23 @@
+{
+  "mappings": [
+    {
+      "name": "core-banking-create-account-503",
+      "request": {
+        "method": "POST",
+        "urlPath": "/accounts",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.scenario[?(@ == 'SERVICE_UNAVAILABLE')]" }
+        ]
+      },
+      "response": {
+        "status": 503,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "error": "Service Unavailable",
+          "message": "Core banking system is temporarily unavailable"
+        },
+        "fixedDelayMilliseconds": 3000
+      }
+    }
+  ]
+}

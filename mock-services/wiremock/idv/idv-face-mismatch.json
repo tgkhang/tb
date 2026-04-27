@@ -1,0 +1,38 @@
+{
+  "mappings": [
+    {
+      "name": "idv-verify-face-mismatch",
+      "request": {
+        "method": "POST",
+        "urlPath": "/idv/verify",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.scenario[?(@ == 'FACE_MISMATCH')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "verificationStatus": "FACE_MISMATCH"
+        }
+      }
+    },
+    {
+      "name": "idv-verify-needs-review",
+      "request": {
+        "method": "POST",
+        "urlPath": "/idv/verify",
+        "bodyPatterns": [
+          { "matchesJsonPath": "$.scenario[?(@ == 'NEEDS_MANUAL_REVIEW')]" }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "verificationStatus": "NEEDS_MANUAL_REVIEW"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: onboarding-postgres
+    environment:
+      POSTGRES_DB: onboarding
+      POSTGRES_USER: onboarding
+      POSTGRES_PASSWORD: onboarding
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onboarding"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.7.0
+    container_name: onboarding-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.7.0
+    container_name: onboarding-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # WireMock — document service (8081)
+  mock-document-service:
+    image: wiremock/wiremock:3.9.2
+    container_name: mock-document-service
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./mock-services/wiremock/document:/home/wiremock/mappings
+
+  # WireMock — IDV service (8082)
+  mock-idv-service:
+    image: wiremock/wiremock:3.9.2
+    container_name: mock-idv-service
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./mock-services/wiremock/idv:/home/wiremock/mappings
+
+  # WireMock — CIS service (8083)
+  mock-cis-service:
+    image: wiremock/wiremock:3.9.2
+    container_name: mock-cis-service
+    ports:
+      - "8083:8080"
+    volumes:
+      - ./mock-services/wiremock/cis:/home/wiremock/mappings
+
+  # WireMock — compliance service (8084)
+  mock-compliance-service:
+    image: wiremock/wiremock:3.9.2
+    container_name: mock-compliance-service
+    ports:
+      - "8084:8080"
+    volumes:
+      - ./mock-services/wiremock/compliance:/home/wiremock/mappings
+
+  # WireMock — core banking adapter (8085) — slow + 503 scenarios
+  mock-core-banking:
+    image: wiremock/wiremock:3.9.2
+    container_name: mock-core-banking
+    ports:
+      - "8085:8080"
+    volumes:
+      - ./mock-services/wiremock/core-banking:/home/wiremock/mappings
+
+  loki:
+    image: grafana/loki:2.9.10
+    container_name: onboarding-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./observability/loki-config.yaml:/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/local-config.yaml
+
+  promtail:
+    image: grafana/promtail:2.9.10
+    container_name: onboarding-promtail
+    volumes:
+      - ./observability/promtail-config.yaml:/etc/promtail/config.yaml
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: -config.file=/etc/promtail/config.yaml
+    depends_on:
+      - loki
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: onboarding-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - loki
+
+  onboarding-orchestrator:
+    build:
+      context: ./onboarding-orchestrator
+      dockerfile: Dockerfile
+    container_name: onboarding-orchestrator
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/onboarding
+      SPRING_DATASOURCE_USERNAME: onboarding
+      SPRING_DATASOURCE_PASSWORD: onboarding
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVICES_DOCUMENT_URL: http://mock-document-service:8080
+      SERVICES_IDV_URL: http://mock-idv-service:8080
+      SERVICES_CIS_URL: http://mock-cis-service:8080
+      SERVICES_COMPLIANCE_URL: http://mock-compliance-service:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        tag: "{{.Name}}"
+
+  account-creation-service:
+    build:
+      context: ./account-creation-service
+      dockerfile: Dockerfile
+    container_name: account-creation-service
+    ports:
+      - "8086:8086"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/onboarding
+      SPRING_DATASOURCE_USERNAME: onboarding
+      SPRING_DATASOURCE_PASSWORD: onboarding
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SERVICES_CORE_BANKING_URL: http://mock-core-banking:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        tag: "{{.Name}}"
+
+volumes:
+  postgres_data:
+  grafana_data:

@@ -1,0 +1,18 @@
+{
+  "mappings": [
+    {
+      "name": "idv-verify-success",
+      "request": {
+        "method": "POST",
+        "urlPath": "/idv/verify"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": {
+          "verificationStatus": "VERIFIED"
+        }
+      }
+    }
+  ]
+}

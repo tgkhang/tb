@@ -1,0 +1,13 @@
+{
+  "mappings": [
+    {
+      "name": "idv-face-mismatch",
+      "request": { "method": "POST", "urlPath": "/idv/verify" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"verificationStatus\":\"FACE_MISMATCH\"}"
+      }
+    }
+  ]
+}

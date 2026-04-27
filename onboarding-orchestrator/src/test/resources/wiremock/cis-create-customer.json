@@ -1,0 +1,22 @@
+{
+  "mappings": [
+    {
+      "name": "cis-create-customer",
+      "request": { "method": "POST", "urlPath": "/customers" },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"customerId\":\"550e8400-e29b-41d4-a716-446655440000\",\"customerRef\":\"CUST-TEST001\"}"
+      }
+    },
+    {
+      "name": "cis-get-customer",
+      "request": { "method": "GET", "urlPathPattern": "/customers/.*" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"customerId\":\"550e8400-e29b-41d4-a716-446655440000\",\"customerRef\":\"CUST-TEST001\",\"status\":\"ACTIVE\"}"
+      }
+    }
+  ]
+}

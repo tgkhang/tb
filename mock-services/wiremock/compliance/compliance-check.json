@@ -1,0 +1,15 @@
+{
+  "mappings": [
+    {
+      "name": "compliance-check-accepted",
+      "request": {
+        "method": "POST",
+        "urlPath": "/compliance/check"
+      },
+      "response": {
+        "status": 202,
+        "headers": { "Content-Type": "application/json" }
+      }
+    }
+  ]
+}

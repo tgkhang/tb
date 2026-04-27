@@ -1,0 +1,9 @@
+{
+  "mappings": [
+    {
+      "name": "compliance-check",
+      "request": { "method": "POST", "urlPath": "/compliance/check" },
+      "response": { "status": 202 }
+    }
+  ]
+}
